@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Arithmetic Trainer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Arithmetic Trainer</h1>
+      </div>
+      <div class="topbar-meta">
+        <span id="puzzle-title-badge" class="pill-badge">Easy &middot; Puzzle 1</span>
+        <button id="menu-header-btn" class="text-btn hidden" type="button" aria-label="Choose difficulty or puzzle">
+          Puzzles
+        </button>
+        <button id="restart-header-btn" class="text-btn hidden" type="button" aria-label="Restart puzzle">
+          Restart
+        </button>
+      </div>
+    </header>
+
+    <!-- Main interactive stage -->
+    <main class="stage-wrap">
+      <!-- View 1: Intro / Difficulty & Puzzle Picker -->
+      <section id="view-intro" class="card intro-card" aria-labelledby="intro-heading">
+        <h2 id="intro-heading" class="intro-title">Arithmetic Trainer</h2>
+        <p class="intro-copy">
+          Choose a difficulty. You’ll see a starting number, then one operation at a time.
+          Tap anywhere when you’re ready for the next step. Timed silently.
+        </p>
+
+        <!-- Difficulty selector -->
+        <div class="difficulty-picker" role="radiogroup" aria-label="Choose difficulty">
+          <button type="button" class="diff-btn" data-difficulty="easy" role="radio" aria-checked="true">
+            <span class="diff-name">Easy</span>
+            <span id="diff-progress-easy" class="diff-progress">0 / 50</span>
+          </button>
+          <button type="button" class="diff-btn" data-difficulty="medium" role="radio" aria-checked="false">
+            <span class="diff-name">Medium</span>
+            <span id="diff-progress-medium" class="diff-progress">0 / 50</span>
+          </button>
+          <button type="button" class="diff-btn" data-difficulty="hard" role="radio" aria-checked="false">
+            <span class="diff-name">Hard</span>
+            <span id="diff-progress-hard" class="diff-progress">0 / 50</span>
+          </button>
+        </div>
+
+        <!-- Puzzle switcher -->
+        <div class="puzzle-picker">
+          <button id="prev-puzzle-btn" class="icon-btn" type="button" aria-label="Previous puzzle">&lsaquo;</button>
+          <label for="puzzle-select" class="sr-only">Choose puzzle</label>
+          <select id="puzzle-select" class="puzzle-select" aria-label="Choose puzzle"></select>
+          <button id="next-puzzle-btn" class="icon-btn" type="button" aria-label="Next puzzle">&rsaquo;</button>
+          <button id="random-puzzle-btn" class="text-btn random-btn" type="button">Random</button>
+        </div>
+
+        <div class="intro-stats" aria-label="Puzzle details">
+          <div class="stat-chip">
+            <span class="stat-label">Steps</span>
+            <span id="intro-step-count" class="stat-value">9</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Timer</span>
+            <span class="stat-value">Hidden</span>
+          </div>
+          <div id="intro-best-chip" class="stat-chip hidden">
+            <span class="stat-label">Best</span>
+            <span id="intro-best-time" class="stat-value">—</span>
+          </div>
+        </div>
+
+        <button id="start-btn" class="primary-btn" type="button">
+          Start Puzzle
+        </button>
+        <p class="hint-line">Keyboard: press <kbd>Space</kbd> or <kbd>Enter</kbd> to advance</p>
+      </section>
+
+      <!-- View 2: Running (Start number + single operations) -->
+      <section
+        id="view-step"
+        class="card step-card hidden"
+        role="button"
+        tabindex="0"
+        aria-live="polite"
+        aria-label="Tap to show next operation"
+      >
+        <div class="step-top">
+          <span id="step-counter" class="step-counter">Start</span>
+          <span class="silent-indicator" title="Timed silently" aria-hidden="true">
+            <span class="silent-dot"></span>
+          </span>
+        </div>
+
+        <div id="step-content" class="step-content">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="step-bottom">
+          <div id="progress-dots" class="progress-dots" aria-hidden="true"></div>
+          <p id="step-prompt" class="tap-prompt">Tap anywhere when ready</p>
+        </div>
+      </section>
+
+      <!-- View 3: Final Answer Input -->
+      <section id="view-answer" class="card answer-card hidden" aria-labelledby="answer-heading">
+        <div class="step-top">
+          <span class="step-counter">Final step</span>
+          <span class="silent-indicator" title="Timed silently" aria-hidden="true">
+            <span class="silent-dot"></span>
+          </span>
+        </div>
+
+        <div class="answer-body">
+          <h2 id="answer-heading" class="answer-heading">What’s your answer?</h2>
+          <p class="answer-sub">Enter the total you reached after the last operation.</p>
+
+          <form id="answer-form" class="answer-form" novalidate>
+            <label for="answer-input" class="sr-only">Final answer</label>
+            <input
+              id="answer-input"
+              class="answer-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="?"
+            />
+            <button id="submit-btn" class="primary-btn submit-btn" type="submit">
+              Check Answer
+            </button>
+          </form>
+
+          <p id="answer-feedback" class="feedback-msg hidden" role="alert"></p>
+
+          <div class="secondary-actions">
+            <button id="retry-restart-btn" class="ghost-btn" type="button">
+              Restart chain
+            </button>
+            <button id="reveal-btn" class="ghost-btn subtle-btn hidden" type="button">
+              Reveal solution
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Result & Breakdown -->
+      <section id="view-result" class="card result-card hidden" aria-labelledby="result-heading">
+        <div id="result-badge" class="result-badge is-correct" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
+        <h2 id="result-heading" class="result-heading">Spot on!</h2>
+        <p id="result-sub" class="result-sub">
+          Final answer <strong id="result-final-answer">59</strong>
+        </p>
+
+        <div class="result-metrics">
+          <div class="metric">
+            <span class="metric-label">Time</span>
+            <span id="result-time" class="metric-value">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Attempts</span>
+            <span id="result-attempts" class="metric-value">1</span>
+          </div>
+          <div id="result-best-wrap" class="metric">
+            <span class="metric-label">Best</span>
+            <span id="result-best" class="metric-value">—</span>
+          </div>
+        </div>
+
+        <p id="result-record-note" class="record-note hidden">New personal best</p>
+
+        <div class="breakdown-wrap">
+          <button
+            id="toggle-breakdown-btn"
+            class="breakdown-toggle"
+            type="button"
+            aria-expanded="true"
+            aria-controls="breakdown-panel"
+          >
+            <span>Step-by-step breakdown</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <div id="breakdown-panel" class="breakdown-panel">
+            <ol id="breakdown-list" class="breakdown-list"></ol>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="next-after-result-btn" class="primary-btn" type="button">
+            Next Puzzle
+          </button>
+          <button id="play-again-btn" class="ghost-btn" type="button">
+            Run Again
+          </button>
+          <button id="choose-puzzle-btn" class="ghost-btn subtle-btn" type="button">
+            Choose Puzzle
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      Arithmetic Trainer &middot; 150 puzzles across Easy, Medium &amp; Hard
+    </footer>
+  </div>
+
+  <script src="puzzles.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
